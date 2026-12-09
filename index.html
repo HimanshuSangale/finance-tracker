@@ -2,7 +2,8 @@
 <html lang="en" data-theme="ft">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>Finance Tracker</title>
 <!-- Inter: local copy beside this file (offline), Google Fonts as fallback -->
 <link rel="stylesheet" href="./vendor/google-fonts/fonts.css">
@@ -105,6 +106,34 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .fieldset-legend{font-weight:500;color:#344054}
 #drop{display:none}body.dragging #drop{display:grid}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- phones ---------- */
+@media(hover:none){.stat-link:hover{transform:none;box-shadow:none;border-color:#E4E7EC}.stat-link .go-ar{display:none}}
+@media(max-width:639px){
+  main.flex{gap:14px}
+  main .gap-6{gap:12px}
+  .panel{padding:16px;border-radius:14px}
+  #stats,#invStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #stats>:first-child,#invStats>:first-child{grid-column:span 2}
+  #stats>.stat:not(:first-child),#invStats>.stat:not(:first-child){padding:14px;gap:6px}
+  #stats>.stat:not(:first-child) .stat-figure,#invStats>.stat:not(:first-child) .stat-figure{display:none}
+  #stats>.stat:not(:first-child) .stat-value,#invStats>.stat:not(:first-child) .stat-value{font-size:21px;margin-top:0}
+  #stats>.stat:not(:first-child) .stat-title,#invStats>.stat:not(:first-child) .stat-title{font-size:12px}
+  #stats>:first-child,#invStats>:first-child{padding:20px}
+  #stats>:first-child .stat-value,#invStats>:first-child .stat-value{font-size:32px}
+  .table :where(th,td){padding:10px 6px}
+  .table :where(th,td):first-child{padding-left:0}.table :where(th,td):last-child{padding-right:0}
+  #pageTitle{font-size:22px}
+  #toasts{bottom:calc(148px + env(safe-area-inset-bottom))}
+}
+#dock{height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+#dock button{position:relative;color:#667085;gap:3px}
+#dock button.dock-active{color:#4F46E5}
+#dock button.dock-active::after{display:none}
+#dock .dock-label{font-size:11px;font-weight:500}
+#dock .dot{position:absolute;top:6px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;font-size:10px;font-weight:700;line-height:16px;text-align:center;background:#EEF2FF;color:#4F46E5}
+#dock .dot.red{background:#B42318;color:#fff}
+@media(max-width:639px){.modal-bottom .modal-box{max-height:92vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+#fab{bottom:calc(76px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body class="min-h-screen">
@@ -119,30 +148,39 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <form id="gForm" class="flex flex-col gap-4" hidden>
         <div><h2 class="m-0 text-xl font-bold">Sign in to Finance Tracker</h2><p class="m-0 mt-1 text-sm muted">We'll email you a link. No password needed.</p></div>
         <fieldset class="fieldset p-0"><legend class="fieldset-legend">Email</legend>
-          <input type="email" name="email" required autocomplete="email" class="input w-full" placeholder="you@example.com"></fieldset>
+          <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" class="input w-full text-base" placeholder="you@example.com"></fieldset>
         <button class="btn btn-primary w-full" id="gSend">Send magic link</button>
         <p id="gErr" class="m-0 text-sm text-error" hidden></p>
       </form>
       <div id="gSent" class="flex flex-col gap-3" hidden>
         <h2 class="m-0 text-xl font-bold">Check your email</h2>
-        <p class="m-0 text-sm muted">We sent a sign-in link to <b id="gTo" class="text-base-content"></b>. Open it on this device to continue.</p>
-        <button type="button" class="btn btn-white w-full" id="gBack">Use a different email</button>
+        <p class="m-0 text-sm muted">We sent a sign-in email to <b id="gTo" class="text-base-content break-all"></b>. Type the code from it here, or tap the link in it.</p>
+        <form id="gCodeF" class="flex flex-col gap-3">
+          <fieldset class="fieldset p-0"><legend class="fieldset-legend">Code from the email</legend>
+            <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" class="input w-full text-center text-xl tracking-[.35em] font-semibold" placeholder="••••••"></fieldset>
+          <button class="btn btn-primary w-full" id="gVerify">Sign in</button>
+          <p id="gCodeErr" class="m-0 text-sm text-error" hidden></p>
+        </form>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-white flex-1 whitespace-nowrap" id="gResend">Send again</button>
+          <button type="button" class="btn btn-ghost flex-1" id="gBack">Change email</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <header class="bg-white border-b border-[#E4E7EC] sticky top-0 z-20">
-  <div class="max-w-[1240px] mx-auto px-6 pt-3.5 pb-2 flex flex-wrap items-center justify-between gap-3">
+  <div class="max-w-[1240px] mx-auto px-4 sm:px-6 py-2.5 sm:pt-3.5 sm:pb-2 flex sm:flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
-      <div class="w-9 h-9 rounded-[10px] bg-primary flex items-center justify-center flex-none">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-primary flex items-center justify-center flex-none">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
       </div>
-      <span class="text-lg font-bold tracking-[-0.01em]">Finance Tracker</span>
+      <span class="text-base sm:text-lg font-bold tracking-[-0.01em] truncate">Finance Tracker</span>
       <span id="status" class="badge"></span>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <button class="btn btn-white" id="bSync" title="Reload from the cloud"><svg class="sync-ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 5.3 6.3L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.7 4.7L20 16"/><path d="M20 21v-5h-5"/></svg><span>Sync</span></button>
+    <div class="flex items-center gap-2 flex-none">
+      <button class="btn btn-white max-sm:btn-square" id="bSync" title="Reload from the cloud"><svg class="sync-ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 5.3 6.3L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.7 4.7L20 16"/><path d="M20 21v-5h-5"/></svg><span class="max-sm:hidden">Sync</span></button>
       <div class="dropdown dropdown-end">
         <div tabindex="0" role="button" class="btn btn-white gap-2 px-2.5" id="bUser" aria-label="Account menu"><span id="userAv"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
         <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-30 w-64 p-2 mt-2 shadow-lg border border-base-300">
@@ -153,16 +191,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         </ul>
       </div>
       <span class="w-px h-6 bg-[#E4E7EC] mx-1 hidden sm:block"></span>
-      <button class="btn btn-primary" data-add="txns"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Transaction</button>
+      <button class="btn btn-primary max-sm:hidden" data-add="txns"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Transaction</button>
     </div>
     <input type="file" id="picker" accept=".md,.markdown,.txt" hidden>
   </div>
-  <nav class="max-w-[1240px] mx-auto px-6 overflow-x-auto" aria-label="Sections">
+  <nav class="max-w-[1240px] mx-auto px-6 overflow-x-auto max-sm:hidden" aria-label="Sections">
     <div role="tablist" class="tabs tabs-border flex-nowrap" id="nav"></div>
   </nav>
 </header>
 
-<main class="max-w-[1240px] mx-auto px-6 pt-7 pb-14 flex flex-col gap-6">
+<main class="max-w-[1240px] mx-auto px-4 sm:px-6 pt-4 sm:pt-7 pb-32 sm:pb-14 flex flex-col gap-6">
 
   <div>
     <p class="m-0 mb-1 text-[13px] muted font-medium" id="today"></p>
@@ -235,7 +273,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <button class="btn btn-white btn-sm36 !font-semibold" data-add="inv"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add holding</button></div>
       </div>
       <div class="overflow-x-auto"><table class="table">
-        <thead><tr class="text-xs muted"><th>Name</th><th class="text-right">Units</th><th class="text-right">Avg cost</th><th class="text-right">Price now</th><th class="text-right">Invested</th><th class="text-right">Current value</th><th class="text-right">Returns</th><th></th></tr></thead>
+        <thead><tr class="text-xs muted"><th>Name</th><th class="text-right max-sm:hidden">Units</th><th class="text-right max-sm:hidden">Avg cost</th><th class="text-right max-sm:hidden">Price now</th><th class="text-right max-sm:hidden">Invested</th><th class="text-right">Current value</th><th class="text-right max-sm:hidden">Returns</th><th></th></tr></thead>
         <tbody id="invRows"></tbody></table></div>
     </section>
   </div>
@@ -259,7 +297,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <button class="btn btn-white btn-sm36 !font-semibold" data-billnew="1"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
     </div>
     <div class="overflow-x-auto"><table class="table">
-      <thead><tr class="text-xs muted"><th>Name</th><th>Repeats</th><th>Next due</th><th class="text-right">Amount</th><th class="text-right">Per month</th><th class="w-8"></th></tr></thead>
+      <thead><tr class="text-xs muted"><th>Name</th><th class="max-sm:hidden">Repeats</th><th class="max-sm:hidden">Next due</th><th class="text-right">Amount</th><th class="text-right max-sm:hidden">Per month</th><th class="w-8"></th></tr></thead>
       <tbody id="billRows"></tbody></table></div>
   </section>
   </div>
@@ -272,18 +310,20 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <div class="join"><button type="button" class="btn btn-white btn-sm36 join-item px-2.5" id="mPrev" aria-label="Previous month"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button><span class="btn btn-white btn-sm36 join-item pointer-events-none min-w-[132px] !font-semibold" id="mLbl"></span><button type="button" class="btn btn-white btn-sm36 join-item px-2.5" id="mNext" aria-label="Next month"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button></div><input type="hidden" id="month">
       </div>
       <div class="overflow-x-auto"><table class="table">
-        <thead><tr class="text-xs muted"><th>Date</th><th>Description</th><th>Account</th><th class="text-right">Amount</th><th></th></tr></thead>
+        <thead><tr class="text-xs muted"><th class="max-sm:hidden">Date</th><th>Description</th><th class="max-sm:hidden">Account</th><th class="text-right">Amount</th><th></th></tr></thead>
         <tbody id="txnRows"></tbody></table></div>
     </section>
   </div>
 </main>
+<button id="fab" class="btn btn-primary btn-circle w-14 h-14 fixed right-4 z-30 shadow-lg sm:hidden" data-add="txns" aria-label="Add transaction"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav id="dock" class="dock sm:hidden bg-base-100 border-t border-base-300 z-30" aria-label="Sections"></nav>
 
 <dialog id="dlgAsk" class="modal">
   <div class="modal-box max-w-sm rounded-2xl"><h3 class="text-lg font-bold" id="askT"></h3><p class="m-0 mt-1 text-sm muted" id="askM"></p>
     <div class="modal-action"><button class="btn btn-white" id="askNo">Cancel</button><button class="btn btn-error" id="askYes">Delete</button></div></div>
   <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
-<dialog id="dlgBillNew" class="modal">
+<dialog id="dlgBillNew" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-w-md rounded-3xl p-6">
     <div class="flex items-center justify-between"><h3 class="text-lg font-bold" id="bnT">New bill or subscription</h3><form method="dialog"><button class="btn btn-ghost btn-sm btn-square text-[#667085]" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form></div>
     <form id="bnF" autocomplete="off" novalidate>
@@ -306,7 +346,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
   <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
-<dialog id="dlgHold" class="modal">
+<dialog id="dlgHold" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-w-md rounded-3xl p-6">
     <div class="flex items-center justify-between"><h3 class="text-lg font-bold" id="hdT">New holding</h3><form method="dialog"><button class="btn btn-ghost btn-sm btn-square text-[#667085]" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form></div>
     <form id="hdF" autocomplete="off" novalidate class="mt-4">
@@ -327,7 +367,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
   <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
-<dialog id="dlgTx" class="modal">
+<dialog id="dlgTx" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-w-md rounded-3xl p-6">
     <div class="flex items-center justify-between"><h3 class="text-lg font-bold" id="txT">New transaction</h3><form method="dialog"><button class="btn btn-ghost btn-sm btn-square text-[#667085]" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></form></div>
     <form id="txF" class="mt-4" autocomplete="off" novalidate>
@@ -357,14 +397,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
   <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
-<dialog id="dlg" class="modal">
+<dialog id="dlg" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box rounded-2xl">
     <h3 id="dlgT" class="text-lg font-bold"></h3>
     <form id="dlgF" class="grid gap-1 mt-2"></form>
   </div>
   <form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
-<dialog id="dlgAcc" class="modal">
+<dialog id="dlgAcc" class="modal modal-bottom sm:modal-middle">
   <div class="modal-box max-w-2xl rounded-2xl p-0 overflow-visible">
     <div class="px-6 pt-5 pb-3 flex items-start justify-between gap-3">
       <div><h3 class="text-lg font-bold">Bank accounts</h3><p class="m-0 text-[13px] muted">Edit names, types and balances, then save.</p></div>
@@ -564,7 +604,7 @@ const n2=v=>v==null||v===''?null:Number(v);
 
 function setStatus(){
   const s=$('#status');
-  const set=(cls,dot,txt)=>{s.className='badge badge-soft badge-sm h-6 px-2.5 gap-1.5 font-semibold truncate max-w-full '+cls;s.innerHTML=`<span class="status ${dot}"></span>${txt}`};
+  const set=(cls,dot,txt)=>{s.className='badge badge-soft badge-sm h-6 px-2.5 gap-1.5 font-semibold truncate max-w-full '+cls;s.innerHTML=`<span class="status ${dot}"></span><span class="max-sm:hidden">${txt}</span>`;s.title=txt};
   if(!user)set('badge-ghost','status-neutral','Signed out');
   else if(failed)set('badge-error','status-error','Not saved · retrying');
   else if(dirty||saving)set('badge-warning','status-warning','Saving…');
@@ -678,19 +718,60 @@ async function enter(u){
     ready=true;await pull();gate('off');
   }catch(e){ready=false;entering=null;gate('form');$('#gErr').hidden=false;$('#gErr').textContent='Could not load your data: '+(e.message||e)}
 }
+/* friendly text for Supabase sign-in errors */
+function authMsg(error){
+  const m=error?.message||'';let w=m.match(/after (\d+) second/i);
+  if(w)return {msg:`Please wait ${w[1]} seconds before asking for another email.`,wait:+w[1]};
+  if(/signup|not allowed|not found/i.test(m))return {msg:'This email isn\u2019t registered.'};
+  if(/email rate limit|rate limit exceeded/i.test(m)||error?.status===429)return {msg:'Supabase\u2019s free email sender only allows a few emails an hour, and that limit is used up. Use the code or link from your last email, or try again later.'};
+  if(/expired|invalid/i.test(m))return {msg:'That code is wrong or has expired. Check the latest email, or send a new one.'};
+  return {msg:m||'Something went wrong. Try again.'};
+}
+let lastEmail='',coolT=null;
+try{lastEmail=localStorage.getItem('ft-email')||''}catch(_){}
+if(lastEmail)$('#gForm').email.value=lastEmail;
+function cooldown(sec){
+  const b=$('#gResend'),sb2=$('#gSend');clearInterval(coolT);let n=sec;
+  const tick=()=>{if(n<=0){clearInterval(coolT);b.disabled=sb2.disabled=false;b.textContent='Send again';sb2.textContent='Send magic link';return}
+    b.disabled=sb2.disabled=true;b.textContent=`Resend in ${n}s`;sb2.textContent=`Wait ${n}s`;n--};
+  tick();coolT=setInterval(tick,1000);
+}
+async function sendLink(email){
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error){const r=authMsg(error);if(r.wait)cooldown(r.wait);return r.msg}
+  lastEmail=email;try{localStorage.setItem('ft-email',email)}catch(_){}
+  cooldown(60);return null;
+}
 $('#gForm').onsubmit=async e=>{
   e.preventDefault();
   const email=e.target.email.value.trim(),btn=$('#gSend'),err=$('#gErr');
   err.hidden=true;btn.disabled=true;btn.innerHTML='<span class="loading loading-spinner loading-sm"></span>Sending…';
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
-  btn.disabled=false;btn.textContent='Send magic link';
-  if(error){err.hidden=false;err.textContent=/signup|not allowed|not found/i.test(error.message)?'This email isn’t registered.':/rate|seconds|too many/i.test(error.message)?'Too many tries. Wait a minute and try again.':error.message;return}
-  $('#gTo').textContent=email;gate('sent');
+  const msg=await sendLink(email);
+  if(btn.textContent.startsWith('Sending')){btn.disabled=false;btn.textContent='Send magic link'}
+  if(msg){err.hidden=false;err.textContent=msg;return}
+  $('#gTo').textContent=email;$('#gCodeF').code.value='';$('#gCodeErr').hidden=true;gate('sent');
+};
+$('#gResend').onclick=async()=>{
+  const e=$('#gCodeErr');e.hidden=true;const msg=await sendLink(lastEmail);
+  e.hidden=false;e.className='m-0 text-sm '+(msg?'text-error':'text-success');e.textContent=msg||'Sent. Use the newest email.';
+};
+$('#gCodeF').onsubmit=async e=>{
+  e.preventDefault();
+  const code=e.target.code.value.replace(/\D/g,''),btn=$('#gVerify'),err=$('#gCodeErr');
+  err.hidden=true;err.className='m-0 text-sm text-error';
+  if(code.length<6){err.hidden=false;err.textContent='Enter the code from the email.';return}
+  btn.disabled=true;btn.innerHTML='<span class="loading loading-spinner loading-sm"></span>Checking…';
+  const {data,error}=await sb.auth.verifyOtp({email:lastEmail,token:code,type:'email'});
+  btn.disabled=false;btn.textContent='Sign in';
+  if(error){err.hidden=false;err.textContent=authMsg(error).msg;return}
+  if(data?.session?.user)enter(data.session.user);
 };
 $('#gBack').onclick=()=>gate('form');
 async function boot(){
   gate('wait');
-  if(location.protocol==='file:'){gate('form');$('#gErr').hidden=false;$('#gErr').textContent='Open this page from its web address (GitHub Pages) to sign in. Magic links can’t open a local file.'}
+  if(location.protocol==='file:'){gate('form');$('#gErr').hidden=false;$('#gErr').textContent='Open this page from its web address (GitHub Pages) to sign in. Magic links can’t open a local file.';return}
+  const hp=new URLSearchParams(location.hash.slice(1));
+  if(hp.get('error')){history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!user){gate('form');$('#gErr').hidden=false;$('#gErr').textContent=hp.get('error_code')==='otp_expired'?'That link has expired or was already used. Send a new one and open only the latest email.':(hp.get('error_description')||'Sign-in failed. Try again.')}},0)}
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='SIGNED_OUT'){user=null;entering=null;ready=false;gate('form');setStatus();return}
     if(session?.user&&session.user.id!==user?.id)setTimeout(()=>enter(session.user),0);
@@ -1062,6 +1143,8 @@ hdF.addEventListener('submit',e=>{
 
 /* ---------- tabs (views) ---------- */
 const VIEWS=[['overview','Overview'],['cards','Credit cards'],['bills','Bills & subscriptions'],['transactions','Transactions'],['investments','Investments']];
+const DOCK={overview:'Home',cards:'Cards',bills:'Bills',transactions:'Spends',investments:'Invest'};
+const DOCKI={"overview": "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/>", "cards": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/>", "bills": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "transactions": "<path d=\"M7 4v16M3 8l4-4 4 4\"/><path d=\"M17 20V4M13 16l4 4 4-4\"/>", "investments": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M14 7h7v7\"/>"};
 let view='overview';
 function showView(){
   const v=location.hash.slice(1);view=VIEWS.some(x=>x[0]===v)?v:'overview';
@@ -1071,6 +1154,7 @@ function showView(){
 }
 addEventListener('hashchange',()=>{showView();scrollTo(0,0)});
 function renderNav(counts){
+  $('#dock').innerHTML=VIEWS.map(([k])=>{const c=counts[k];return `<button class="${view===k?'dock-active':''}" data-go="${k}" aria-label="${DOCK[k]}"${view===k?' aria-current="page"':''}><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DOCKI[k]}</svg><span class="dock-label">${DOCK[k]}</span>${c&&c.red&&c.n?`<span class="dot red">${c.n}</span>`:''}</button>`}).join('');
   $('#nav').innerHTML=VIEWS.map(([k,l])=>{const c=counts[k];
     return `<button role="tab" class="tab gap-2 ${view===k?'tab-active':''}" aria-selected="${view===k}" data-go="${k}">${l}${c&&c.n?`<span class="badge badge-sm font-semibold ${c.red?'badge-soft badge-error':view===k?'badge-soft badge-primary':'badge-ghost'}" title="${esc(c.t)}">${c.n}</span>`:''}</button>`}).join('');
 }
@@ -1232,13 +1316,13 @@ function render(){
   const hs=S.inv.filter(h=>invFilter==='all'||h.type===invFilter).sort((a,b)=>b.current-a.current);
   const u=n=>n.toLocaleString('en-IN',{maximumFractionDigits:3});
   $('#invRows').innerHTML=hs.length?hs.map(h=>{const r=ret(h.current,h.invested);return `<tr class="border-[#F2F4F7]">
-      <td><div class="flex items-center gap-3">${avatar('',IVC[h.type],36,h.type==='mf'?'MF':'EQ')}<div class="min-w-0"><div class="text-sm font-semibold">${esc(h.name)}</div><div class="text-xs muted">${INVT[h.type]}</div></div></div></td>
-      <td class="text-right text-sm ink2 whitespace-nowrap">${h.units?u(h.units):'—'}</td>
-      <td class="text-right text-sm ink2 whitespace-nowrap">${h.units?inr(r2(h.invested/h.units)):'—'}</td>
-      <td class="text-right text-sm ink2 whitespace-nowrap">${h.units?inr(r2(h.current/h.units)):'—'}</td>
-      <td class="text-right text-sm whitespace-nowrap">${inr(h.invested)}</td>
-      <td class="text-right font-semibold whitespace-nowrap">${inr(h.current)}</td>
-      <td class="text-right whitespace-nowrap"><div class="text-sm font-semibold" style="color:${r.col}">${r.txt}</div><div class="text-xs" style="color:${r.col}">${r.ptxt}</div></td>
+      <td><div class="flex items-center gap-3">${avatar('',IVC[h.type],36,h.type==='mf'?'MF':'EQ')}<div class="min-w-0"><div class="text-sm font-semibold">${esc(h.name)}</div><div class="text-xs muted"><span class="max-sm:hidden">${INVT[h.type]}</span><span class="sm:hidden">Invested ${inr(h.invested)}</span></div></div></div></td>
+      <td class="text-right text-sm ink2 whitespace-nowrap max-sm:hidden">${h.units?u(h.units):'—'}</td>
+      <td class="text-right text-sm ink2 whitespace-nowrap max-sm:hidden">${h.units?inr(r2(h.invested/h.units)):'—'}</td>
+      <td class="text-right text-sm ink2 whitespace-nowrap max-sm:hidden">${h.units?inr(r2(h.current/h.units)):'—'}</td>
+      <td class="text-right text-sm whitespace-nowrap max-sm:hidden">${inr(h.invested)}</td>
+      <td class="text-right font-semibold whitespace-nowrap">${inr(h.current)}<div class="sm:hidden text-xs font-semibold" style="color:${r.col}">${r.ptxt}</div></td>
+      <td class="text-right whitespace-nowrap max-sm:hidden"><div class="text-sm font-semibold" style="color:${r.col}">${r.txt}</div><div class="text-xs" style="color:${r.col}">${r.ptxt}</div></td>
       <td class="text-right">${editDel('inv',h)}</td></tr>`}).join('')
     :`<tr><td colspan="8" class="py-10 text-center"><p class="m-0 text-sm muted">${S.inv.length?'Nothing in this group yet.':'No holdings yet. Add your mutual funds and stocks to track returns.'}</p><button class="btn btn-white btn-sm36 mt-3" data-add="inv">Add holding</button></td></tr>`;
 
@@ -1264,11 +1348,11 @@ function render(){
   const bl=S.bills.map(b=>({b,d:nextDue(b)})).sort((x,y)=>y.b.amount-x.b.amount||(x.d||Infinity)-(y.d||Infinity));
   $('#billRows').innerHTML=(bl.length?bl.map(({b,d})=>{const[rl,rc]=d?rel(daysTo(d),b.kind==='subscription'&&b.paid===ymd(d)):['Done',BADGE+'badge-soft badge-success'];
     return `<tr class="btr" data-billopen="${b.id}" tabindex="0" aria-label="Edit ${esc(b.name)}">
-      <td><div class="flex items-center gap-3"><span class="av">${avatar(b.name,bcol(b),36)}</span><div class="min-w-0"><div class="text-sm font-semibold">${esc(b.name)}</div><div class="text-xs muted">${b.kind==='subscription'?'Subscription':'Bill'}${b.cat?' · '+esc(b.cat):''}${b.payFrom?' · '+esc(b.payFrom):''}</div></div></div></td>
-      <td class="text-sm ink2 whitespace-nowrap">${cycLabel(b.cycle)}</td>
-      <td class="whitespace-nowrap"><span class="text-sm ink2">${d?fmtD(d):'—'}</span> <span class="${rc}">${rl}</span></td>
+      <td><div class="flex items-center gap-3"><span class="av">${avatar(b.name,bcol(b),36)}</span><div class="min-w-0"><div class="text-sm font-semibold">${esc(b.name)}</div><div class="text-xs muted max-sm:hidden">${b.kind==='subscription'?'Subscription':'Bill'}${b.cat?' · '+esc(b.cat):''}${b.payFrom?' · '+esc(b.payFrom):''}</div><div class="sm:hidden text-xs muted mt-0.5">${cycLabel(b.cycle)}${d?' · '+fmtD(d):''}</div><div class="sm:hidden mt-1"><span class="${rc}">${rl}</span></div></div></div></td>
+      <td class="text-sm ink2 whitespace-nowrap max-sm:hidden">${cycLabel(b.cycle)}</td>
+      <td class="whitespace-nowrap max-sm:hidden"><span class="text-sm ink2">${d?fmtD(d):'—'}</span> <span class="${rc}">${rl}</span></td>
       <td class="text-right font-semibold whitespace-nowrap">${inr(b.amount)}</td>
-      <td class="text-right text-sm muted whitespace-nowrap">${b.cycle==='once'?'—':inr(Math.round(perMonth(b)))}</td>
+      <td class="text-right text-sm muted whitespace-nowrap max-sm:hidden">${b.cycle==='once'?'—':inr(Math.round(perMonth(b)))}</td>
       <td class="text-right"><svg class="chev" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></td></tr>`}).join('')
     :'<tr><td colspan="6" class="py-10 text-center"><p class="m-0 text-sm muted">No bills or subscriptions yet.</p><button class="btn btn-white btn-sm36 mt-3" data-billnew="1">Add a bill</button></td></tr>');
 
@@ -1276,7 +1360,7 @@ function render(){
   $('#txnRows').innerHTML=mt.length?mt.map(x=>{
     const sign=x.type==='income'?'+':x.type==='expense'?'−':'',col=x.type==='income'?'#027A48':x.type==='expense'?'#B42318':'#475467';
     const acc=x.type==='transfer'?`${esc(x.from)} → ${esc(x.to)}`:esc(x.type==='income'?x.to:x.from)||'<span class="muted">—</span>';
-    return `<tr class="border-[#F2F4F7]"><td class="text-sm ink2 whitespace-nowrap">${fmtD(pd(x.date))}</td><td><div class="text-sm font-semibold">${esc(x.desc)}</div><div class="text-xs muted">${esc(x.cat)}</div></td><td class="text-sm ink2">${acc}</td><td class="text-right font-semibold whitespace-nowrap" style="color:${col}">${sign}${inr(x.amount)}</td><td class="text-right">${editDel('txns',x)}</td></tr>`}).join('')
+    return `<tr class="border-[#F2F4F7]"><td class="text-sm ink2 whitespace-nowrap max-sm:hidden">${fmtD(pd(x.date))}</td><td><div class="text-sm font-semibold">${esc(x.desc)}</div><div class="text-xs muted"><span class="sm:hidden">${fmtD(pd(x.date))} · </span>${esc(x.cat)}<span class="sm:hidden"> · ${acc}</span></div></td><td class="text-sm ink2 max-sm:hidden">${acc}</td><td class="text-right font-semibold whitespace-nowrap" style="color:${col}">${sign}${inr(x.amount)}</td><td class="text-right">${editDel('txns',x)}</td></tr>`}).join('')
     :`<tr><td colspan="5" class="py-8 text-center text-sm muted">No transactions in ${mName}.</td></tr>`;
 
   /* categories */
@@ -1292,7 +1376,7 @@ function render(){
     $('#bars').innerHTML=`
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><span class="text-[28px] font-bold tracking-[-0.02em]">${inr(spent)}</span><span class="text-[13px] muted">spent across ${cats.length} categor${cats.length===1?'y':'ies'}</span>${chg}</div>
       <div class="flex gap-[3px] h-3 mt-4" id="split">${cats.map(([c,v],i)=>`<div class="seg rounded-full transition-opacity" data-i="${i}" title="${esc(c)}: ${inr(v)}" style="width:${pct(v,spent)}%;min-width:6px;background:${ACOL[i%ACOL.length]}"></div>`).join('')}</div>
-      <div class="grid gap-3 mt-5 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">${cats.map(([c,v],i)=>{const n=cnt(c);return `
+      <div class="grid gap-3 mt-5 max-sm:grid-cols-2 sm:[grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">${cats.map(([c,v],i)=>{const n=cnt(c);return `
         <div class="cat rounded-xl border border-[#F2F4F7] p-3.5 transition-colors" data-i="${i}">
           <div class="flex items-center gap-2 text-[13px] sub"><span class="w-2 h-2 rounded-full flex-none" style="background:${ACOL[i%ACOL.length]}"></span><span class="truncate">${esc(c)}</span></div>
           <div class="mt-1.5 text-[17px] font-semibold">${inr(v)}</div>
